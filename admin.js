@@ -1,0 +1,669 @@
+/* لوحة الأدمن — مركز النعيم الثقافي والتراثي
+   الدخول: 5 ضغطات على الشعار خلال 3 ثوانٍ ثم كلمة المرور.
+   كلمة المرور تفتح اللوحة فقط؛ الحفظ والنشر يحتاجان مفتاح GitHub الخاص بصاحب الحساب، ويُحفظ في متصفحه وحده. */
+(function () {
+  const REPO = 'ammar2525/naim-apple-sample', BRANCH = 'main';
+  const PASS_HASH = 'd931a74fe3bb28deee7f370e404c97740113e325b75c41335fe7798fbbbb67cc';
+  const FILES = [['content.json', 'نصوص الموقع والأقسام'], ['east.json', 'نعيم شرق'], ['center.json', 'نعيم وسط'], ['south.json', 'نعيم جنوب'], ['west.json', 'نعيم غرب'], ['burhama.json', 'البرهامة'], ['ch1.json', 'الباب 1'], ['ch2.json', 'الباب 2'], ['ch3.json', 'الباب 3'], ['ch4.json', 'الباب 4'], ['ch5.json', 'الباب 5'], ['ch6.json', 'الباب 6 · العوائل'], ['families.json', 'صفحات العوائل'], ['roles.json', 'المساعدون والصلاحيات']];
+  const LBL = { album: 'ألبوم الصور', end: 'الخاتمة', end_geo: 'خاتمة الدراسة الجغرافية', texts: 'النصوص الثابتة', chapters: 'الأبواب الخمسة', regions: 'المناطق الخمس', title: 'العنوان', desc: 'الوصف', name: 'الاسم', tag: 'العبارة القصيرة', page: 'رابط الصفحة', id: 'الرمز', label: 'عنوان القسم', value: 'النص',
+    hero: 'التعريف في رأس الصفحة', ui: 'نصوص الصفحة', reads: 'قراءات المقدمة والرسالة والرؤية', center: 'المقدمة', mission: 'الرسالة', vision: 'الرؤية', qalafa: 'القلافة', lecture: 'محاضرة حبّات سبحة واحدة', ships: 'السفن', tools: 'معدات القلافة', zeraa_img: 'صور الزراعة', zeraa: 'الزراعة', history: 'تاريخ النعيم', geo: 'جغرافية النعيم', box: 'الصندوق التعريفي', region: 'المنطقة', axes: 'المحاور', entries: 'المداخل', sub: 'النبذة', feature: 'المعلم الأبرز', list: 'النقاط', kick: 'العبارة فوق عنوان القراءة', sheetTitle: 'عنوان القراءة الكاملة', sheet: 'نص القراءة الكاملة', parts: 'الملفات والأقسام', items: 'في أبواب الملف', extras: 'إشارات أخرى', taf: 'وقفة مأتم شهداء الطف', a: 'المحتوى', x: 'النص', t: 'النوع', r: 'صفوف الجدول', path: 'الموضع في الملف', ch: 'الباب', item: 'المحور', ref: 'المرجع' };
+  const TYPES = [['p', 'فقرة'], ['h', 'عنوان فرعي'], ['src', 'مصادر'], ['note', 'ملاحظة'], ['conf', 'تعارض بين المصادر'], ['tbl', 'جدول'], ['img', 'صورة مع تعليق']];
+  const ss = { get: k => { try { return sessionStorage.getItem(k) } catch (_) { return null } }, set: (k, v) => { try { sessionStorage.setItem(k, v) } catch (_) {} }, del: k => { try { sessionStorage.removeItem(k) } catch (_) {} } };
+  const ls = { get: k => { try { return localStorage.getItem(k) } catch (_) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (_) {} }, del: k => { try { localStorage.removeItem(k) } catch (_) {} } };
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cache = {};
+
+  let pageFile = null;
+  async function load(file) {
+    if (file !== 'content.json' && !pageFile) pageFile = file;
+    const draft = ss.get('draft:' + file);
+    if (draft) { try { return cache[file] = JSON.parse(draft) } catch (_) {} }
+    if (cache[file]) return cache[file];
+    const r = await fetch(file + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('تعذر تحميل ' + file);
+    return cache[file] = await r.json();
+  }
+  function apply(texts) {
+    if (!texts) return;
+    document.querySelectorAll('[data-k]').forEach(el => { const t = texts[el.dataset.k]; if (t && typeof t.value === 'string') el.textContent = t.value; });    stats(texts); social(texts);
+  }
+  function social(texts) {
+    const url = String(((texts.insta_url || {}).value) || '').trim(); if (!/^https:\/\/(www\.)?instagram\.com\//.test(url)) return;
+    const f = document.querySelector('[data-insta]'); if (!f || f.querySelector('.na-insta')) return;
+    const h = (url.match(/instagram\.com\/([^/?#]+)/) || [])[1] || '';
+    const a = document.createElement('a'); a.className = 'na-insta'; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'إنستغرام ' + h);
+    a.innerHTML = '<span class="ig"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#fff" stroke="none"/></svg></span><small dir="ltr">@' + esc(h) + '</small>';
+    f.appendChild(a);
+    const st = document.createElement('style'); st.textContent = '.na-insta{display:inline-flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:inherit}.na-insta .ig{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%);box-shadow:0 6px 14px -8px rgba(214,36,159,.8);transition:transform .2s}.na-insta:hover .ig{transform:translateY(-3px) scale(1.05)}.na-insta svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2}.na-insta small{font-family:system-ui,Arial,sans-serif;font-size:12px;font-weight:600}[data-insta]{display:flex;justify-content:center;margin-top:28px}.na-insta .ig{width:56px;height:56px;border-radius:16px}.na-insta svg{width:32px;height:32px}.na-insta small{font-size:14px}';
+    document.head.appendChild(st);
+  }
+  let statsDone = false;
+  function stats(texts) {
+    if (statsDone) return; statsDone = true;
+    const code = String(((texts.stats_code || {}).value) || '').trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,40}$/.test(code)) return;
+    const base = 'https://' + code + '.goatcounter.com';
+    if (!ss.get('na-ok') && !/^(localhost|127\.)/.test(location.hostname)) { const s = document.createElement('script'); s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.dataset.goatcounter = base + '/count'; document.head.appendChild(s); }
+    const box = document.querySelector('[data-visits]'); if (!box) return;
+    fetch(base + '/counter/TOTAL.json').then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.count) return; box.innerHTML = `<span class="vc-l">${esc((texts.stats_label || {}).value || 'عدد الزيارات')}</span> <b class="vc-n">${esc(String(j.count).replace(/\u202f|\s/g, ','))}</b>`; box.hidden = false; }).catch(() => {});
+  }
+
+  /* ---------- styles ---------- */
+  const css = `
+  .na-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Qomra,Tahoma,sans-serif;direction:rtl}
+  .na-box{background:#fff;color:#1d1d1f;border-radius:22px;padding:28px;width:min(380px,100%);box-shadow:0 30px 80px -30px rgba(0,0,0,.5);text-align:center}
+  .na-box h2{margin:0 0 6px;font-size:24px;font-weight:900}.na-box p{margin:0 0 16px;color:#6e6e73;font-size:15px}
+  .na-in{width:100%;min-height:48px;border-radius:12px;border:1px solid #d2d2d7;padding:0 14px;font:inherit;font-size:18px;text-align:center;letter-spacing:.3em}
+  .na-btn{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#CE9C35;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  .na-btn.ghost{background:#f5f5f7;color:#1d1d1f}.na-btn.dark{background:#1d1d1f}
+  .na-row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .na-err{color:#c0392b;font-size:14px;min-height:20px;margin-top:8px}
+  .na-panel{position:fixed;inset:0;z-index:100;background:#f5f5f7;color:#1d1d1f;font-family:Qomra,Tahoma,sans-serif;direction:rtl;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .na-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:rgba(255,255,255,.85);backdrop-filter:blur(14px);border-bottom:1px solid #d2d2d7}
+  .na-top b{font-size:17px;font-weight:900;margin-inline-end:auto}
+  .na-tabs{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
+  .na-tab{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #d2d2d7;background:#fff;font:inherit;font-size:14px;cursor:pointer}
+  .na-tab[aria-pressed=true]{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+  .na-body{overflow-y:auto;padding:12px 16px 80px}
+  .na-ed{max-width:900px;margin:0 auto}
+  .na-f{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid #e5e5ea}
+  .na-f>legend,.na-lg{font-weight:900;font-size:14px;color:#B8862B;padding:0 4px}
+  .na-f details>summary{cursor:pointer;font-weight:900;font-size:15px;list-style:none;display:flex;gap:8px;align-items:center}
+  .na-f details>summary::-webkit-details-marker{display:none}
+  .na-f details>summary::before{content:"‹";transition:transform .2s;color:#B8862B}
+  .na-f details[open]>summary::before{transform:rotate(-90deg)}
+  .na-ta{width:100%;min-height:44px;border-radius:10px;border:1px solid #d2d2d7;padding:8px 10px;font:inherit;font-size:16px;line-height:1.7;resize:vertical;background:#fbfbfd}
+  .na-ta:focus{outline:2px solid #CE9C35;background:#fff}
+  .na-item{border:1px dashed #d2d2d7;border-radius:12px;padding:8px 10px;margin:8px 0;background:#fcfcfd}
+  .na-ih{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px;color:#6e6e73}
+  .na-ih span{margin-inline-end:auto}
+  .na-s{min-width:32px;min-height:32px;border-radius:8px;border:1px solid #d2d2d7;background:#fff;cursor:pointer;font:inherit}
+  .na-s.del{color:#c0392b}
+  .na-add{margin-top:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px dashed #B8862B;background:#fff;color:#B8862B;font:inherit;font-weight:700;cursor:pointer}
+  .na-sel{min-height:34px;border-radius:8px;border:1px solid #d2d2d7;font:inherit;margin-bottom:6px}
+  .na-msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:101;background:#1d1d1f;color:#fff;padding:10px 18px;border-radius:999px;font-family:Qomra,Tahoma,sans-serif;font-size:15px;max-width:92vw;text-align:center}
+  .na-help{font-size:14px;color:#3a3a3c;text-align:start;line-height:1.8;background:#f5f5f7;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+  .na-help ol{margin:0;padding-inline-start:20px}
+
+  .na-v2{grid-template-rows:auto minmax(0,1fr)}
+  .na-main{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:0}
+  .na-side{border-inline-end:1px solid #d2d2d7;background:#fff;overflow-y:auto;padding:12px}
+  .na-q{width:100%;min-height:40px;border-radius:10px;border:1px solid #d2d2d7;padding:0 12px;font:inherit;margin-bottom:8px}
+  .na-nav details{margin-bottom:6px}.na-nav summary{cursor:pointer;font-weight:900;font-size:14px;padding:8px 6px;color:#1d1d1f}
+  .na-nav a{display:block;padding:8px 12px;border-radius:10px;text-decoration:none;color:#3a3a3c;font-size:14px;line-height:1.4}
+  .na-nav a:hover{background:#f5f5f7}.na-nav a[aria-current=true]{background:#1d1d1f;color:#fff}
+  .na-nav a,.na-nav summary,.na-crumb{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  .na-crumb{font-size:13px;color:#B8862B;font-weight:700;margin:4px 0 10px}
+  .na-card{background:#fff;border:1px solid #e5e5ea;border-radius:18px;padding:18px 20px;margin:0 0 14px}
+  .na-card h3{margin:0 0 4px;font-size:19px;font-weight:900}.na-card h4{margin:16px 0 6px;font-size:15px}.na-sub{margin:0 0 12px;color:#6e6e73;font-size:14px}
+  .na-fd{display:block;margin:10px 0}.na-fd>span{display:block;font-size:13px;font-weight:700;color:#6e6e73;margin-bottom:4px}
+  .na-in2{width:100%;min-height:42px;border-radius:10px;border:1px solid #d2d2d7;padding:0 12px;font:inherit;font-size:16px;background:#fbfbfd}
+  .na-ta{overflow:hidden}.na-h{font-weight:900;font-size:18px}
+  .na-doc{margin-top:8px}.na-blk{position:relative;border-inline-start:4px solid var(--tc);padding:6px 10px 6px 6px;margin:2px 0;border-radius:6px;background:#fff}
+  .na-bt{display:flex;gap:4px;justify-content:flex-end;margin-bottom:4px;opacity:.55}.na-blk:hover .na-bt,.na-blk:focus-within .na-bt{opacity:1}
+  .na-bt select,.na-bt button{min-height:28px;border-radius:7px;border:1px solid #d2d2d7;background:#fff;font:inherit;font-size:12px;cursor:pointer;padding:0 8px}.na-bt .del{color:#c0392b}
+  .na-ins{display:flex;gap:6px;justify-content:center;opacity:0;transition:opacity .2s;height:26px;align-items:center}.na-doc:hover .na-ins,.na-ins:focus-within{opacity:.9}
+  .na-ins button{border:1px dashed #B8862B;background:#fff;color:#B8862B;border-radius:999px;font:inherit;font-size:12px;padding:2px 10px;cursor:pointer}
+  .na-addimg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 18px;margin:8px 0;border-radius:999px;border:0;background:#3F8F3A;color:#fff;font:inherit;font-weight:700;cursor:pointer}.na-addimg:hover{background:#2f7a2b}
+  .na-ins{opacity:.6!important}
+  .na-who{font-size:13px;color:#6e6e73;background:#f5f5f7;border-radius:999px;padding:3px 10px;margin-inline-start:8px}
+  .na-more>summary{cursor:pointer;color:#B8862B;font-weight:700;margin-top:8px}
+  @media(max-width:800px){.na-main{grid-template-columns:minmax(0,1fr)}.na-side{max-height:38vh;border-inline-end:0;border-bottom:1px solid #d2d2d7}}
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const toast = (m, ms = 4000) => { const d = document.createElement('div'); d.className = 'na-msg'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), ms); };
+
+  async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+
+  /* ---------- 5 taps on the logo ---------- */
+  function bindLogo() {
+    let taps = [], navT;
+    document.querySelectorAll('[data-admin-logo]').forEach(el => el.addEventListener('click', e => {
+      const now = Date.now(); taps = taps.filter(t => now - t < 3000); taps.push(now);
+      const href = el.getAttribute('href') || ''; clearTimeout(navT);
+      if (taps.length >= 5) { e.preventDefault(); taps = []; ss.get('na-ok') ? openPanel() : askPass(); return; }
+      if (href && !href.startsWith('#')) { e.preventDefault(); navT = setTimeout(() => { location.href = href; }, 700); }
+      else if (taps.length > 1) e.preventDefault();
+    }));
+  }
+
+  function askPass() {
+    const ov = document.createElement('div'); ov.className = 'na-ov';
+    ov.innerHTML = `<form class="na-box"><h2>دخول الأدمن</h2><p>أدخل كلمة المرور لفتح لوحة التعديل.</p><input class="na-in" type="password" inputmode="numeric" autocomplete="off" aria-label="كلمة المرور"><div class="na-err"></div><div class="na-row"><button class="na-btn" type="submit">دخول</button><button class="na-btn ghost" type="button" data-x>إلغاء</button></div></form>`;
+    document.body.appendChild(ov);
+    const f = ov.querySelector('form'), inp = ov.querySelector('input'); inp.focus();
+    ov.querySelector('[data-x]').onclick = () => ov.remove();
+    f.onsubmit = async e => { e.preventDefault(); if (await sha(inp.value.trim()) === PASS_HASH) { ss.set('na-ok', '1'); ov.remove(); openPanel(); } else { ov.querySelector('.na-err').textContent = 'كلمة المرور غير صحيحة'; inp.select(); } };
+  }
+
+  /* ---------- generic editor ---------- */
+  function edNode(val, key, onSet) {
+    if (val && typeof val === 'object' && !Array.isArray(val) && 't' in val && ('x' in val || 'r' in val)) return edBlock(val, onSet);
+    if (Array.isArray(val)) return edArray(val, key);
+    if (val && typeof val === 'object') {
+      if ('label' in val && 'value' in val && Object.keys(val).length === 2) {
+        const w = document.createElement('div'); w.className = 'na-f';
+        w.innerHTML = `<div class="na-lg">${esc(val.label)}</div>`; w.appendChild(ta(val.value, v => val.value = v)); return w;
+      }
+      const w = document.createElement('div'); w.className = 'na-f';
+      const d = document.createElement('details'); d.open = !key || FILES.some(f => f[1] === key) || key === 'texts' || key === 'ui';
+      const head = val.title || val.name || val.label || val.item || (val.x ? String(val.x).slice(0, 60) : '');
+      d.innerHTML = `<summary>${esc(LBL[key] || key || 'عنصر')}${head && LBL[key] !== head ? ' — ' + esc(String(head).slice(0, 70)) : ''}</summary>`;
+      Object.keys(val).forEach(k => { if (k === 'id' && 'page' in val) return; const c = edNode(val[k], k, v => val[k] = v); const lab = document.createElement('div'); lab.className = 'na-lg'; lab.textContent = LBL[k] || k; if (typeof val[k] === 'string') { const box = document.createElement('div'); box.style.margin = '8px 0'; box.append(lab, c); d.appendChild(box); } else d.appendChild(c); });
+      w.appendChild(d); return w;
+    }
+    if (key === 'region' && typeof val === 'string') return regSel(val, onSet);
+    if (typeof val === 'string') return ta(val, onSet);
+    const s = document.createElement('div'); s.textContent = String(val); return s;
+  }
+  const RN = [['', 'غير محددة'], ['east', 'نعيم شرق'], ['center', 'نعيم وسط'], ['south', 'نعيم جنوب'], ['west', 'نعيم غرب'], ['burhama', 'البرهامة']];
+  function regSel(v, set) { const s = document.createElement('select'); s.className = 'na-sel'; s.innerHTML = RN.map(([k, l]) => `<option value="${k}"${k === v ? ' selected' : ''}>${l}</option>`).join(''); s.onchange = () => { set(s.value); dirty(); }; return s; }
+  function ta(v, set) { const t = document.createElement('textarea'); t.className = 'na-ta'; t.value = v; t.rows = Math.min(10, Math.max(1, Math.ceil(String(v).length / 70))); t.oninput = () => { set(t.value); dirty(); }; return t; }
+  function edBlock(b, onSet) {
+    const w = document.createElement('div');
+    const sel = document.createElement('select'); sel.className = 'na-sel'; sel.innerHTML = TYPES.map(([v, l]) => `<option value="${v}"${b.t === v ? ' selected' : ''}>${l}</option>`).join('');
+    sel.onchange = () => { b.t = sel.value; if (b.t === 'img' && !('src' in b)) b.src = ''; if (b.t === 'tbl' && !b.r) { b.r = [['', ''], ['', '']]; delete b.x; } if (b.t !== 'tbl' && !('x' in b)) { b.x = ''; delete b.r; } dirty(); rerender(); };
+    w.appendChild(sel);
+    if (b.t === 'img') { w.appendChild(edImg(b)); return w; }
+    if (b.t === 'tbl') w.appendChild(edArray(b.r, 'r')); else w.appendChild(ta(b.x || '', v => b.x = v));
+    return w;
+  }
+  function edImg(b) {
+    const w = document.createElement('div'); w.className = 'na-imgbox'; w.style.cssText = 'display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:start';
+    const pv = document.createElement('div'); pv.style.cssText = 'width:140px;aspect-ratio:4/3;border-radius:10px;background:#f3eadb;border:2px dashed #d9c7a6;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8a6a3a;overflow:hidden;text-align:center';
+    const show = u => { pv.innerHTML = u ? `<img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover">` : 'لا توجد صورة'; };
+    show(b._pv || b.src);
+    const right = document.createElement('div');
+    const lab = document.createElement('div'); lab.className = 'na-lg'; lab.textContent = 'تعليق الصورة';
+    const up = document.createElement('label'); up.className = 'na-add'; up.dataset.img = '1'; up.style.cssText = 'display:inline-flex;align-items:center;margin:8px 0 0'; up.textContent = b.src ? 'تغيير الصورة' : 'رفع صورة';
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.hidden = true; up.appendChild(inp);
+    const st = document.createElement('small'); st.style.cssText = 'display:block;color:#6e6e73;margin-top:6px'; st.textContent = b.src ? 'الملف: ' + b.src : '';
+    inp.onchange = () => { const f = inp.files[0]; if (!f) return; if (f.size > 8e6) { toast('الصورة أكبر من 8 ميغابايت'); return; }
+      const go = () => { st.textContent = 'جارٍ رفع الصورة…'; const rd = new FileReader(); rd.onload = async () => {
+        const data = String(rd.result); b._pv = data; show(data);
+        const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        const path = 'img/up/' + Date.now() + '.' + ext;
+        try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + ls.get('na-token'), Accept: 'application/vnd.github+json' }, body: JSON.stringify({ message: 'صورة من لوحة الأدمن', content: data.split(',')[1], branch: await workBranch() }) });
+          if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || r.status); }
+          b.src = path; st.textContent = 'رُفعت: ' + path + ' — اضغط «حفظ ونشر» لحفظ مكانها وتعليقها'; up.firstChild.textContent = 'تغيير الصورة'; dirty();
+        } catch (e) { st.textContent = 'تعذر رفع الصورة: ' + e.message; }
+      }; rd.readAsDataURL(f); };
+      ls.get('na-token') ? go() : askToken(go); };
+    right.append(lab, ta(b.x || '', v => b.x = v), up, st);
+    if (b.src) { const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'na-s del'; rm.style.cssText = 'margin-inline-start:8px;padding:0 10px'; rm.textContent = 'إزالة الصورة'; rm.onclick = () => { b.src = ''; delete b._pv; dirty(); rerender(); }; right.appendChild(rm); }
+    w.append(pv, right); return w;
+  }
+  function blank(x) { if (Array.isArray(x)) return x.length ? [blank(x[0])] : []; if (x && typeof x === 'object') { const o = {}; Object.keys(x).forEach(k => o[k] = blank(x[k])); if ('t' in o) o.t = x.t === 'tbl' ? 'p' : x.t; if ('t' in o && !('x' in o)) { o.x = ''; delete o.r; } if (o.t === 'img') o.src = ''; return o; } return typeof x === 'string' ? '' : x; }
+  function edArray(arr, key) {
+    const w = document.createElement('div'); w.className = 'na-f';
+    const d = document.createElement('details'); d.open = arr.length < 8;
+    d.innerHTML = `<summary>${esc(LBL[key] || key || 'قائمة')} <small style="color:#6e6e73;font-weight:400">(${arr.length})</small></summary>`;
+    arr.forEach((it, i) => {
+      const box = document.createElement('div'); box.className = 'na-item';
+      const h = document.createElement('div'); h.className = 'na-ih';
+      h.innerHTML = `<span>${i + 1}</span><button class="na-s" title="لأعلى">↑</button><button class="na-s" title="لأسفل">↓</button><button class="na-s del" title="حذف">✕</button>`;
+      const [up, dn, del] = h.querySelectorAll('button');
+      up.onclick = () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; dirty(); rerender(); } };
+      dn.onclick = () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; dirty(); rerender(); } };
+      del.onclick = () => { if (confirmBox('حذف هذا العنصر؟')) { arr.splice(i, 1); dirty(); rerender(); } };
+      box.appendChild(h); box.appendChild(edNode(it, null, v => arr[i] = v)); d.appendChild(box);
+    });
+    const add = document.createElement('button'); add.className = 'na-add'; add.textContent = '+ إضافة';
+    add.onclick = () => { arr.push(arr.length ? blank(arr[arr.length - 1]) : ''); dirty(); rerender(); };
+    d.appendChild(add); w.appendChild(d); return w;
+  }
+  function confirmBox(m) { return window.__naConfirm ? window.__naConfirm(m) : true; }
+
+  /* ---------- panel ---------- */
+  let panel, cur = FILES[0][0], data = {}, changed = new Set();
+  let curFile = 'content.json';
+  const dirty = () => { changed.add(curFile); const s = panel && panel.querySelector('[data-state]'); if (s) s.textContent = 'تعديلات غير منشورة'; };
+  const RCOL = { '': '#8E8E93', east: '#0E7C86', center: '#6D4C9F', south: '#D35400', west: '#1F5FAD', burhama: '#3F8F3A' };
+  function imgsView() {
+    const w = document.createElement('div'); const C = data['content.json'] || {};
+    w.innerHTML = '<div class="na-help">اضغط «＋ إضافة صور هنا» تحت أي مجموعة واختر صورة أو أكثر من جهازك، ثم اكتب تعليق كل صورة واضغط «حفظ ونشر». ولإضافة صور إلى قراءة ليس فيها صور: افتح القراءة من القائمة واضغط «＋ إضافة صور إلى هذا القسم».</div>';
+    Object.entries(C.reads || {}).forEach(([k, r]) => {
+      let head = null, box = null;
+      (r.a || []).forEach(b => {
+        if (b.t === 'h') { head = b.x; return; }
+        if (b.t !== 'img') return;
+        if (!box || box.dataset.h !== String(head)) { box = document.createElement('div'); box.className = 'na-f'; box.dataset.h = String(head); box.innerHTML = `<div class="na-lg">${esc(LBL[k] || k)} — ${esc(head || '')}</div>`; w.appendChild(box); }
+        const it = document.createElement('div'); it.className = 'na-item'; it.appendChild(edImg(b)); box.appendChild(it);
+        box.querySelectorAll(':scope > .na-addimg').forEach(x => x.remove()); box.appendChild(addImgBtn(r.a, r.a.indexOf(b) + 1, '＋ إضافة صور هنا'));
+      });
+    });
+    const al = (C.reads || {}).album; if (al && !(al.a || []).some(b => b.t === 'img')) { al.a = al.a || []; const box = document.createElement('div'); box.className = 'na-f'; box.innerHTML = '<div class="na-lg">ألبوم الصور — صور متنوعة</div><p style="color:#888;margin:6px 0">لا توجد صور بعد. الصور هنا تظهر في صفحة «ألبوم الصور» فقط.</p>'; box.appendChild(addImgBtn(al.a, null, '＋ إضافة صور هنا')); w.appendChild(box); }
+    const c0 = cur; return w;
+  }
+  function peopleView() {
+    const w = document.createElement('div');
+    w.innerHTML = `<div class="na-help">اختر منطقة كل شخصية أو مدخل. يظهر بعدها في صفحة منطقته، وبلونها في صفحات الأبواب، ويُحسب في تصنيف المناطق بالصفحة الرئيسية. ثم اضغط «حفظ ونشر».</div>`;
+    FILES.filter(([f]) => /^ch\d\.json$/.test(f)).forEach(([f, lab]) => {
+      const D = data[f]; if (!D) return;
+      const head = document.createElement('h3'); head.style.cssText = 'margin:18px 4px 4px;font-size:18px'; head.textContent = lab + ' — ' + (((data['content.json'] || {}).chapters || []).find(x => x.page === f.replace('.json', '.html')) || {}).title; w.appendChild(head);
+      (D.axes || []).forEach(a => {
+        const rows = (a.entries || []).filter(e => 'region' in e); if (!rows.length) return;
+        const box = document.createElement('div'); box.className = 'na-f'; box.innerHTML = `<div class="na-lg">${esc(a.title)}</div>`;
+        rows.forEach(e => {
+          const r = document.createElement('div'); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid #eee';
+          const paint = () => r.querySelectorAll('[data-r]').forEach(x => { const on = (e.region || '') === x.dataset.r; x.setAttribute('aria-pressed', on); x.style.background = on ? RCOL[x.dataset.r] : '#fff'; x.style.color = on ? '#fff' : RCOL[x.dataset.r]; x.style.borderColor = RCOL[x.dataset.r]; });
+          r.innerHTML = `<b style="flex:1 1 220px;font-size:15px">${esc(e.name)}</b>` + RN.map(([k, l]) => `<button type="button" class="na-tab" data-r="${k}" style="min-height:34px;font-size:13px">${l}</button>`).join('');
+          r.addEventListener('click', ev => { const b = ev.target.closest('[data-r]'); if (!b) return; e.region = b.dataset.r; paint(); const c = curFile; curFile = f; dirty(); curFile = c; });
+          paint(); box.appendChild(r);
+        });
+        w.appendChild(box);
+      });
+    });
+    return w;
+  }
+  /* ---------- easier admin: sidebar + clear forms ---------- */
+  const RNAME = { east: 'نعيم شرق', center: 'نعيم وسط', south: 'نعيم جنوب', west: 'نعيم غرب', burhama: 'البرهامة' };
+  const TCOL = { h: '#1d1d1f', p: '#d2d2d7', note: '#CE9C35', src: '#8E8E93', conf: '#D35400', tbl: '#1F5FAD', img: '#3F8F3A' };
+  let navSel = null, NAV = [];
+  function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  function field(label, get, set, opts = {}) {
+    const w = document.createElement('label'); w.className = 'na-fd';
+    w.innerHTML = `<span>${esc(label)}</span>`;
+    const t = document.createElement(opts.input ? 'input' : 'textarea'); t.className = opts.input ? 'na-in2' : 'na-ta'; t.value = get() || '';
+    t.oninput = () => { set(t.value); dirty(); if (!opts.input) grow(t); };
+    w.appendChild(t); if (!opts.input) requestAnimationFrame(() => grow(t)); return w;
+  }
+  function card(title, sub) { const c = document.createElement('section'); c.className = 'na-card'; if (title) c.innerHTML = `<h3>${esc(title)}</h3>${sub ? `<p class="na-sub">${esc(sub)}</p>` : ''}`; return c; }
+  function regionSel(e) { const w = document.createElement('label'); w.className = 'na-fd'; w.innerHTML = '<span>المنطقة</span>'; w.appendChild(regSel(e.region || '', v => e.region = v)); return w; }
+  function insertBar(arr, i) {
+    const bar = document.createElement('div'); bar.className = 'na-ins';
+    [['p', '+ فقرة'], ['h', '+ عنوان'], ['img', '+ صورة']].forEach(([t, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = () => { if (t === 'img') return addImages(arr, i); arr.splice(i, 0, { t, x: '' }); dirty(); show(navSel); }; bar.appendChild(b); });
+    return bar;
+  }
+  async function uploadFile(f) {
+    if (!ls.get('na-token')) await new Promise(r => askToken(r));
+    const data = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(String(rd.result)); rd.readAsDataURL(f); });
+    const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = 'img/up/' + Date.now() + '.' + ext;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, { method: 'PUT', headers: { Authorization: 'Bearer ' + ls.get('na-token'), Accept: 'application/vnd.github+json' }, body: JSON.stringify({ message: 'صورة من لوحة الأدمن', content: data.split(',')[1], branch: await workBranch() }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || r.status); }
+    return { path, data };
+  }
+  function addImages(arr, at) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.onchange = async () => {
+      const fs = [...inp.files]; if (!fs.length) return; const st = panel && panel.querySelector('[data-state]');
+      let pos = at == null ? arr.length : at, n = 0;
+      for (const f of fs) {
+        if (f.size > 8e6) { toast('تخطّيت صورة أكبر من 8 ميغابايت: ' + f.name); continue; }
+        if (st) st.textContent = `جارٍ رفع الصور… (${n + 1} من ${fs.length})`;
+        try { const { path, data } = await uploadFile(f); arr.splice(pos++, 0, { t: 'img', x: '', src: path, _pv: data }); n++; }
+        catch (e) { toast('تعذر رفع ' + f.name + ': ' + e.message, 6000); }
+      }
+      if (n) { dirty(); show(navSel); setTimeout(() => { const ims = [...panel.querySelectorAll('.na-ed img')].filter(im => im.src.startsWith('data:')); const t = ims[ims.length - 1]; if (t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80); toast(`أُضيفت ${n} صورة — اكتب تعليقاتها ثم اضغط «حفظ ونشر»`, 5000); }
+    };
+    inp.click();
+  }
+  function addImgBtn(arr, at, label) { const b = document.createElement('button'); b.type = 'button'; b.className = 'na-addimg'; b.textContent = label || '＋ إضافة صور'; b.onclick = () => addImages(arr, at); return b; }
+  function docEd(arr) {
+    const w = document.createElement('div'); w.className = 'na-doc';
+    w.appendChild(addImgBtn(arr, null, '＋ إضافة صور إلى هذا القسم'));
+    w.appendChild(insertBar(arr, 0));
+    arr.forEach((b, i) => {
+      const row = document.createElement('div'); row.className = 'na-blk'; row.style.setProperty('--tc', TCOL[b.t] || '#d2d2d7');
+      const tools = document.createElement('div'); tools.className = 'na-bt';
+      const sel = document.createElement('select'); sel.innerHTML = TYPES.map(([v, l]) => `<option value="${v}"${b.t === v ? ' selected' : ''}>${l}</option>`).join('');
+      sel.onchange = () => { b.t = sel.value; if (b.t === 'img' && !('src' in b)) b.src = ''; if (b.t === 'tbl' && !b.r) { b.r = [['', ''], ['', '']]; delete b.x; } if (b.t !== 'tbl' && !('x' in b)) { b.x = ''; delete b.r; } dirty(); show(navSel); };
+      const mk = (txt, title, fn, cls) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = txt; x.title = title; if (cls) x.className = cls; x.onclick = fn; return x; };
+      tools.append(sel,
+        mk('↑', 'لأعلى', () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; dirty(); show(navSel); } }),
+        mk('↓', 'لأسفل', () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; dirty(); show(navSel); } }),
+        mk('حذف', 'حذف', () => { if (confirm('حذف هذا الجزء؟')) { arr.splice(i, 1); dirty(); show(navSel); } }, 'del'));
+      row.appendChild(tools);
+      if (b.t === 'img') row.appendChild(edImg(b));
+      else if (b.t === 'tbl') row.appendChild(edArray(b.r, 'r'));
+      else { const t = document.createElement('textarea'); t.className = 'na-ta' + (b.t === 'h' ? ' na-h' : ''); t.value = b.x || ''; t.oninput = () => { b.x = t.value; dirty(); grow(t); }; row.appendChild(t); requestAnimationFrame(() => grow(t)); }
+      w.appendChild(row); w.appendChild(insertBar(arr, i + 1));
+    });
+    return w;
+  }
+  function textsForm(keys) {
+    const C = data['content.json']; const w = document.createElement('div');
+    keys.forEach(k => { const t = C.texts[k]; if (!t) return; const lab = t.label.includes(':') ? t.label.split(':').slice(1).join(':').trim() : t.label; w.appendChild(field(lab, () => t.value, v => t.value = v)); });
+    return w;
+  }
+  function uiForm(ui) { const w = document.createElement('div'); Object.values(ui || {}).forEach(t => w.appendChild(field(t.label, () => t.value, v => t.value = v))); return w; }
+  function entryCard(e, extra) {
+    const c = card(e.name || e.item || e.title || '');
+    if ('name' in e) c.appendChild(field('العنوان', () => e.name, v => { e.name = v; c.querySelector('h3').textContent = v; }, { input: true }));
+    if ('sub' in e) c.appendChild(field('النبذة القصيرة', () => e.sub, v => e.sub = v));
+    if ('ref' in e) c.appendChild(field('المرجع', () => e.ref, v => e.ref = v, { input: true }));
+    if ('region' in e) c.appendChild(regionSel(e));
+    if (extra) extra(c);
+    const d = document.createElement('details'); d.className = 'na-more'; d.innerHTML = '<summary>النص الكامل</summary>'; d.appendChild(docEd(e.a || (e.a = []))); c.appendChild(d);
+    return c;
+  }
+  function buildNav() {
+    const C = data['content.json'] || {}; NAV = [];
+    const add = (group, label, file, render) => NAV.push({ id: group + '|' + label, group, label, file, render });
+    // home texts grouped by label prefix (region east_* go to East page)
+    const groups = {};
+    Object.entries(C.texts || {}).forEach(([k, t]) => { const g = k.startsWith('east_') ? null : (t.label.split(':')[0] || 'نصوص').trim(); if (g) (groups[g] = groups[g] || []).push(k); });
+    Object.entries(groups).forEach(([g, keys]) => add('الصفحة الرئيسية', g, 'content.json', () => { const c = card(g); c.appendChild(textsForm(keys)); return c; }));
+    add('الصفحة الرئيسية', 'قائمة الأبواب', 'content.json', () => { const w = document.createElement('div'); (C.chapters || []).forEach((ch, i) => { const c = card(`الباب ${i + 1}`); c.appendChild(field('العنوان', () => ch.title, v => ch.title = v, { input: true })); c.appendChild(field('الوصف', () => ch.desc, v => ch.desc = v)); w.appendChild(c); }); return w; });
+    add('الصفحة الرئيسية', 'دوائر المناطق', 'content.json', () => { const w = document.createElement('div'); (C.regions || []).forEach(r => { const c = card(r.name); c.appendChild(field('الاسم', () => r.name, v => r.name = v, { input: true })); c.appendChild(field('العبارة', () => r.tag, v => r.tag = v, { input: true })); w.appendChild(c); }); return w; });
+    Object.entries(C.reads || {}).forEach(([k, r]) => add('القراءات (اقرأ المزيد)', LBL[k] || r.title || k, 'content.json', () => { const c = card(LBL[k] || k, 'اكتب في المربعات مباشرة. استعمل «+ فقرة / + عنوان / + صورة» للإضافة بين الأجزاء.'); c.appendChild(field('العبارة فوق العنوان', () => r.title, v => r.title = v, { input: true })); c.appendChild(docEd(r.a || (r.a = []))); return c; }));
+    // regions
+    ['east', 'center', 'south', 'west', 'burhama'].forEach(id => {
+      const f = id + '.json', D = data[f]; if (!D) return; const G = 'صفحة ' + RNAME[id];
+      if (id === 'east') add(G, 'نصوص الصفحة', 'content.json', () => { const c = card('نصوص صفحة نعيم شرق'); c.appendChild(textsForm(Object.keys(C.texts).filter(k => k.startsWith('east_')))); return c; });
+      else add(G, 'نصوص الصفحة', f, () => { const c = card('نصوص الصفحة'); c.appendChild(uiForm(D.ui)); return c; });
+      add(G, 'التعريف', f, () => { const c = card('التعريف في رأس الصفحة'); c.appendChild(field('العبارة', () => D.tag, v => D.tag = v, { input: true })); c.appendChild(field('النبذة', () => D.hero, v => D.hero = v)); return c; });
+      (D.parts || []).forEach(p => add(G, p.label, f, () => { const c = card(p.label); c.appendChild(field('عنوان القسم', () => p.label, v => p.label = v, { input: true })); c.appendChild(docEd(p.a)); return c; }));
+      if (D.items) add(G, 'في أبواب الملف', f, () => { const w = document.createElement('div'); D.items.forEach(it => w.appendChild(entryCard(it, c => { c.appendChild(field('الباب', () => it.ch, v => it.ch = v, { input: true })); c.appendChild(field('المحور', () => it.item, v => it.item = v, { input: true })); }))); return w; });
+      if (D.feature) add(G, 'المعلم الأبرز', f, () => { const c = card('المعلم الأبرز'); c.appendChild(field('العبارة فوق عنوان القراءة', () => D.feature.kick, v => D.feature.kick = v, { input: true })); c.appendChild(field('عنوان القراءة الكاملة', () => D.feature.sheetTitle, v => D.feature.sheetTitle = v, { input: true })); const h1 = document.createElement('h4'); h1.textContent = 'النقاط'; c.append(h1, docEd(D.feature.list)); const h2 = document.createElement('h4'); h2.textContent = 'نص القراءة الكاملة'; c.append(h2, docEd(D.feature.sheet)); return c; });
+      if (D.taf) add(G, 'وقفة مأتم شهداء الطف', f, () => { const c = card('وقفة مأتم شهداء الطف'); c.appendChild(docEd(D.taf)); return c; });
+      if (D.extras) add(G, 'إشارات أخرى', f, () => { const c = card('إشارات أخرى'); c.appendChild(edArray(D.extras, 'extras')); return c; });
+    });
+    // chapters in site order
+    (C.chapters || []).forEach((ch, i) => {
+      const f = (ch.page || '').replace('.html', '.json'), D = data[f]; if (!D) return; const G = `الباب ${i + 1}: ${ch.title}`;
+      add(G, 'نصوص الصفحة', f, () => { const c = card('نصوص الصفحة'); c.appendChild(uiForm(D.ui)); return c; });
+      if (D.box) add(G, 'الصندوق التعريفي', f, () => { const c = card('الصندوق التعريفي'); c.appendChild(field('العنوان', () => D.box.title, v => D.box.title = v, { input: true })); c.appendChild(docEd(D.box.a)); return c; });
+      (D.axes || []).forEach((ax, j) => add(G, `${j + 1}. ${ax.title}`, f, () => {
+        const w = document.createElement('div'); const head = card(ax.title, `${(ax.entries || []).length} مدخل`); head.appendChild(field('عنوان المحور', () => ax.title, v => ax.title = v, { input: true })); w.appendChild(head);
+        (ax.entries || []).forEach((e, k) => { const c = entryCard(e); const del = document.createElement('button'); del.type = 'button'; del.className = 'na-s del'; del.style.padding = '0 12px'; del.textContent = 'حذف المدخل'; del.onclick = () => { if (confirm('حذف هذا المدخل؟')) { ax.entries.splice(k, 1); dirty(); show(navSel); } }; c.appendChild(del); w.appendChild(c); });
+        const addb = document.createElement('button'); addb.type = 'button'; addb.className = 'na-add'; addb.textContent = '+ إضافة مدخل جديد';
+        addb.onclick = () => { const n = { name: 'مدخل جديد', sub: '', ref: '', a: [{ t: 'p', x: '' }] }; if ((ax.entries || []).some(e => 'region' in e)) n.region = ''; (ax.entries = ax.entries || []).push(n); dirty(); show(navSel); };
+        w.appendChild(addb); return w; }));
+    });
+    { const FD = data['families.json'], D6 = data['ch6.json']; if (FD && D6) { const nz = n => String(n || '').replace(/^آل\s+/, '').trim(); const seen = new Set(); FD.items = FD.items || {};
+      (D6.axes || []).slice(0, 2).forEach(ax => (ax.entries || []).forEach(e => { if (!('region' in e)) return; const k = nz(e.name); if (seen.has(k)) return; seen.add(k);
+        add('صفحات العوائل', e.name, 'families.json', () => { const it = FD.items[k] || (FD.items[k] = { a: [] }); it.a = it.a || []; const c = card('صفحة ' + e.name, 'اكتب تاريخ العائلة وأعلامها وبيوتها، وأضف صورها. المنطقة تُحدد من «توزيع على المناطق».'); c.appendChild(docEd(it.a)); return c; }); }));
+      add('صفحات العوائل', 'الملاحظة أسفل الصفحات', 'families.json', () => { const c = card('ملاحظة أسفل صفحة العائلة'); c.appendChild(uiForm(FD.ui)); return c; }); } }
+    add('أدوات', 'الصور', 'content.json', () => imgsView());
+    add('أدوات', 'توزيع على المناطق', null, () => peopleView());
+    if (ME.role === 'admin') {
+      add('الإدارة', 'طلبات التعديل', null, () => requestsView());
+      add('الإدارة', 'المساعدون والصلاحيات', 'roles.json', () => assistantsView());
+      add('الإدارة', 'سجل التعديلات', null, () => logView());
+      add('الإدارة', 'الحماية', null, () => protectView());
+    } else if (ME.role === 'assistant') {
+      const P = ME.perm || {};
+      NAV = NAV.filter(n => P.imagesOnly ? n.id === 'أدوات|الصور' : (P.sections || []).includes(n.group));
+      add('حسابي', 'صلاحياتي', null, () => myPermView());
+    }
+  }
+  function show(id) {
+    navSel = id; const it = NAV.find(n => n.id === id) || NAV[0]; if (!it) return; navSel = it.id;
+    if (it.file) curFile = it.file;
+    panel.querySelectorAll('.na-nav a').forEach(a => a.setAttribute('aria-current', a.dataset.id === it.id));
+    const ed = panel.querySelector('.na-ed'); const body = panel.querySelector('.na-body'); const keep = ed.dataset.id === it.id ? body.scrollTop : 0;
+    ed.innerHTML = ''; ed.dataset.id = it.id;
+    const crumb = document.createElement('div'); crumb.className = 'na-crumb'; crumb.textContent = it.group + ' ‹ ' + it.label; ed.appendChild(crumb);
+    ed.appendChild(it.render()); body.scrollTop = keep; applyPerm(ed);
+  }
+  function rerender() { show(navSel); }
+  function navHTML(q) {
+    const g = {}; NAV.forEach(n => { if (q && !(n.label + ' ' + n.group).includes(q)) return; (g[n.group] = g[n.group] || []).push(n); });
+    return Object.entries(g).map(([k, list]) => `<details${q || Object.keys(g).length <= 3 || k === 'الصفحة الرئيسية' || k === 'أدوات' || k === 'الإدارة' || k === 'حسابي' ? ' open' : ''}><summary>${esc(k)}</summary>${list.map(n => `<a href="#" data-id="${esc(n.id)}">${esc(n.label)}</a>`).join('')}</details>`).join('') || '<p style="padding:10px;color:#6e6e73">لا نتائج</p>';
+  }
+  async function openPanel() {
+    if (panel) return;
+    if (!ls.get('na-token')) return askToken(openPanel);
+    try { await whoami(); } catch (e) { toast('تعذر التحقق من حسابك على GitHub: ' + e.message, 7000); return; }
+    if (ME.role === 'none') { toast(`حسابك (${ME.login}) غير مضاف كمساعد. اطلب من المدير إضافتك.`, 8000); return; }
+    for (const [f] of FILES) { try { data[f] = JSON.parse(JSON.stringify(await load(f))); } catch (e) { data[f] = null; } }
+    panel = document.createElement('div'); panel.className = 'na-panel na-v2';
+    panel.innerHTML = `<div class="na-top"><b>${ME.role === 'admin' ? 'لوحة التحكم' : 'لوحة المساعد'}</b><span class="na-who">${esc(ME.name || ME.login)} · ${ME.role === 'admin' ? 'مدير' : 'مساعد'}</span><small data-state style="color:#6e6e73"></small><button class="na-btn ghost" data-prev>معاينة في الصفحة</button><button class="na-btn" data-pub>${ME.role === 'admin' ? 'حفظ ونشر' : 'إرسال للموافقة'}</button><button class="na-btn ghost" data-key>مفتاح GitHub</button><button class="na-btn dark" data-close>إغلاق</button></div>
+    <div class="na-main"><aside class="na-side"><input class="na-q" type="search" placeholder="ابحث عن قسم…" aria-label="بحث"><nav class="na-nav"></nav></aside><div class="na-body"><div class="na-ed"></div></div></div>`;
+    document.body.appendChild(panel); document.body.style.overflow = 'hidden';
+    buildNav();
+    const nav = panel.querySelector('.na-nav'); const paint = q => { nav.innerHTML = navHTML(q); };
+    paint('');
+    nav.addEventListener('click', e => { const a = e.target.closest('a[data-id]'); if (!a) return; e.preventDefault(); show(a.dataset.id); if (innerWidth < 800) panel.querySelector('.na-side').classList.remove('open'); });
+    panel.querySelector('.na-q').oninput = e => paint(e.target.value.trim());
+    panel.querySelector('[data-close]').onclick = () => { panel.remove(); panel = null; document.body.style.overflow = ''; };
+    panel.querySelector('[data-prev]').onclick = () => { FILES.forEach(([f]) => { if (data[f]) ss.set('draft:' + f, JSON.stringify(data[f], (k, v) => k === '_pv' ? undefined : v)); }); location.reload(); };
+    panel.querySelector('[data-key]').onclick = askToken;
+    panel.querySelector('[data-pub]').onclick = publish;
+    if (FILES.some(([f]) => ss.get('draft:' + f))) { FILES.forEach(([f]) => { if (ss.get('draft:' + f)) changed.add(f); }); const s = panel.querySelector('[data-state]'); s.textContent = 'تعديلات غير منشورة'; }
+    show(NAV[0] && NAV[0].id);
+  }
+
+  function askToken(then) {
+    const ov = document.createElement('div'); ov.className = 'na-ov';
+    ov.innerHTML = `<form class="na-box" style="width:min(520px,100%)"><h2>مفتاح GitHub</h2><div class="na-help">يُحفظ المفتاح في هذا المتصفح فقط، ولا يُرسل إلا إلى GitHub. لإنشائه:<ol><li>GitHub ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate new token.</li><li>في Repository access اختر Only select repositories ثم <b>naim-apple-sample</b>.</li><li>في Permissions اجعل <b>Contents</b> و<b>Pull requests</b> على Read and write، و<b>Administration</b> على Read and write (لإضافة المساعدين والحماية).</li><li>انسخ المفتاح والصقه هنا.</li></ol><b>للمساعد:</b> مفتاح من نوع <b>Tokens (classic)</b> بصلاحية <b>public_repo</b> فقط، بعد قبول دعوة المشاركة في المستودع.</div><input class="na-in" style="letter-spacing:0;font-size:15px" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="مفتاح GitHub"><div class="na-err"></div><div class="na-row"><button class="na-btn" type="submit">حفظ المفتاح</button><button class="na-btn ghost" type="button" data-del>حذف المفتاح المحفوظ</button><button class="na-btn ghost" type="button" data-x>إلغاء</button></div></form>`;
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('input'); inp.focus();
+    ov.querySelector('[data-x]').onclick = () => ov.remove();
+    ov.querySelector('[data-del]').onclick = () => { ls.del('na-token'); ss.del('na-role'); ss.del('na-me'); ov.remove(); toast('حُذف المفتاح من هذا المتصفح'); };
+    ov.querySelector('form').onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; ls.set('na-token', v); ss.del('na-role'); ss.del('na-me'); ov.remove(); toast('حُفظ المفتاح في هذا المتصفح'); if (typeof then === 'function') then(); };
+  }
+
+  const b64 = s => { const bytes = new TextEncoder().encode(s); let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); };
+  async function publish() {
+    const tok = ls.get('na-token'); if (!tok) return askToken(publish);
+    if (ME.role === 'assistant') return submitRequest();
+    const files = [...changed].filter(f => data[f] || cache[f]); if (!files.length) return toast('لا توجد تعديلات للنشر');
+    const st = (panel && panel.querySelector('[data-state]')) || { set textContent(v) {} }; st.textContent = 'جارٍ النشر…';
+    try {
+      for (const f of files) {
+        const api = `https://api.github.com/repos/${REPO}/contents/${f}`;
+        const h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' };
+        const g = await fetch(api + '?ref=' + BRANCH, { headers: h });
+        if (g.status === 401) throw new Error('المفتاح غير صالح أو انتهت صلاحيته');
+        const sha = g.ok ? (await g.json()).sha : undefined;
+        const p = await fetch(api, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'تعديل من لوحة الأدمن: ' + f, content: b64(JSON.stringify(data[f] || cache[f], (k, v) => k === '_pv' ? undefined : v, 1)), sha, branch: BRANCH }) });
+        if (!p.ok) { const j = await p.json().catch(() => ({})); throw new Error((j.message || p.status) + ''); }
+        ss.del('draft:' + f); if (data[f]) cache[f] = data[f];
+      }
+      changed.clear(); st.textContent = 'نُشر ✓';
+      toast('نُشرت التعديلات. تظهر للزوار خلال دقيقة تقريباً.', 6000);
+    } catch (e) { st.textContent = 'لم يُنشر'; toast('تعذر النشر: ' + e.message, 7000); }
+  }
+
+
+  function quickUpload(readKey, label, done) {
+    if (!ss.get('na-ok')) return toast('هذا الزر للأدمن فقط');
+    if (ss.get('na-role') === 'assistant') return toast('المساعد يرفع الصور من لوحة التعديل، وتصل للمدير للموافقة', 6000);
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+    inp.onchange = async () => {
+      const fs = [...inp.files]; if (!fs.length) return;
+      const ov = document.createElement('div'); ov.className = 'na-ov';
+      ov.innerHTML = `<form class="na-box" style="width:min(640px,100%);max-height:90vh;overflow:auto"><h2>رفع صور إلى «${esc(label)}»</h2><p class="na-help" data-st>جارٍ رفع الصور…</p><div data-list style="display:grid;gap:12px"></div><div style="display:flex;gap:8px;margin-top:14px"><button class="na-btn" type="submit" disabled>نشر</button><button class="na-btn ghost" type="button" data-x>إلغاء</button></div></form>`;
+      document.body.appendChild(ov);
+      const list = ov.querySelector('[data-list]'), st = ov.querySelector('[data-st]'), go = ov.querySelector('[type=submit]');
+      ov.querySelector('[data-x]').onclick = () => ov.remove();
+      const got = [];
+      for (const [i, f] of fs.entries()) {
+        if (f.size > 8e6) { toast('تخطّيت صورة أكبر من 8 ميغابايت: ' + f.name); continue; }
+        st.textContent = `جارٍ رفع الصور… (${i + 1} من ${fs.length})`;
+        try {
+          const { path, data: pv } = await uploadFile(f);
+          const row = document.createElement('div'); row.style.cssText = 'display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start';
+          row.innerHTML = `<img src="${pv}" alt="" style="width:110px;aspect-ratio:4/3;object-fit:cover;border-radius:10px"><textarea class="na-ta" rows="3" placeholder="اكتب تعليق الصورة (اختياري)"></textarea>`;
+          list.appendChild(row); got.push({ path, ta: row.querySelector('textarea') });
+        } catch (e) { toast('تعذر رفع ' + f.name + ': ' + e.message, 6000); }
+      }
+      if (!got.length) { st.textContent = 'لم تُرفع أي صورة.'; return; }
+      st.textContent = `رُفعت ${got.length} صورة. اكتب التعليقات ثم اضغط «نشر».`; go.disabled = false;
+      ov.querySelector('form').onsubmit = async e => {
+        e.preventDefault(); go.disabled = true; st.textContent = 'جارٍ النشر…';
+        try {
+          const T = typeof readKey === 'string' ? { file: 'content.json', get: X => (X.reads || {})[readKey] } : { file: readKey.file, get: X => { X.items = X.items || {}; return X.items[readKey.key] || (X.items[readKey.key] = { a: [] }); } };
+          const C = await load(T.file); const r = T.get(C); if (!r) throw new Error('القسم غير موجود');
+          r.a = r.a || []; got.forEach(g => r.a.push({ t: 'img', x: g.ta.value.trim(), src: g.path }));
+          const tok = ls.get('na-token'), api = `https://api.github.com/repos/${REPO}/contents/${T.file}`, h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' };
+          const g0 = await fetch(api + '?ref=' + BRANCH, { headers: h }); if (g0.status === 401) throw new Error('المفتاح غير صالح أو انتهت صلاحيته');
+          let base = C;
+          if (g0.ok) { const j = await g0.json(); try { const remote = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g, '')), c => c.charCodeAt(0)))); const rr = T.get(remote); if (rr) { rr.a = rr.a || []; got.forEach(g => rr.a.push({ t: 'img', x: g.ta.value.trim(), src: g.path })); base = remote; } } catch (_) {} var sh = j.sha; }
+          const p = await fetch(api, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'صور جديدة: ' + label, content: b64(JSON.stringify(base, (k, v) => k === '_pv' ? undefined : v, 1)), sha: sh, branch: BRANCH }) });
+          if (!p.ok) { const j = await p.json().catch(() => ({})); throw new Error((j.message || p.status) + ''); }
+          if (ss.get('draft:' + T.file)) ss.set('draft:' + T.file, JSON.stringify(C)); cache[T.file] = base;
+          ov.remove(); toast('نُشرت الصور. تظهر للزوار خلال دقيقة تقريباً.', 6000); if (done) done();
+        } catch (err) { go.disabled = false; st.textContent = 'تعذر النشر: ' + err.message; }
+      };
+    };
+    inp.click();
+  }
+
+  function themeBtn() {
+    const wrap = document.querySelector('nav.top .wrap'); if (!wrap || wrap.querySelector('.na-theme')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'na-theme';
+    const cur = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const paint = () => { const d = cur() === 'dark'; b.innerHTML = d ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'; b.setAttribute('aria-label', d ? 'الوضع النهاري' : 'التصفح الليلي'); b.title = b.getAttribute('aria-label'); };
+    b.onclick = () => { const n = cur() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; ls.set('na-theme', n); paint(); };
+    paint(); wrap.appendChild(b);
+    const st = document.createElement('style'); st.textContent = `.na-theme{flex:none;width:44px;height:44px;margin-inline-start:10px;border-radius:13px;display:grid;place-items:center;cursor:pointer;background:light-dark(#fff,#1c1c1e);color:light-dark(#1d1d1f,#f5d58a);border:1.5px solid light-dark(#e3dccd,#3a3a3c);box-shadow:0 4px 0 light-dark(#e3dccd,#3a3a3c);transition:transform .12s,box-shadow .12s}.na-theme:hover{transform:translateY(2px);box-shadow:0 2px 0 light-dark(#e3dccd,#3a3a3c)}.na-theme svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav.top .ln{margin-inline-start:auto}:root[data-theme=dark] nav.top img,:root[data-theme=dark] .hero .logo-big{filter:brightness(0) invert(86%) sepia(38%) saturate(520%) hue-rotate(358deg)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav.top img{filter:brightness(0) invert(86%) sepia(38%) saturate(520%) hue-rotate(358deg)}}`;
+    document.head.appendChild(st);
+  }
+
+  /* ---------- control panel: identity, roles, requests, log, protection ---------- */
+  let ME = { role: 'admin', login: '', name: '', perm: null };
+  const SECTIONS_ALL = () => [...new Set(NAV.map(n => n.group))].filter(g => g !== 'الإدارة' && g !== 'حسابي');
+  const gh = async (path, opt = {}) => {
+    const r = await fetch('https://api.github.com' + path, { ...opt, headers: { Authorization: 'Bearer ' + ls.get('na-token'), Accept: 'application/vnd.github+json', ...(opt.headers || {}) } });
+    if (r.status === 401) throw new Error('المفتاح غير صالح أو انتهت صلاحيته');
+    const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.message || String(r.status)); e.status = r.status; throw e; }
+    return j;
+  };
+  async function whoami() {
+    const cached = ss.get('na-me'); if (cached) { try { ME = JSON.parse(cached); return ME; } catch (_) {} }
+    const u = await gh('/user'); const repo = await gh('/repos/' + REPO);
+    ME = { login: u.login, name: u.name || u.login, role: 'none', perm: null };
+    if (repo.permissions && repo.permissions.admin) ME.role = 'admin';
+    else {
+      let R = null; try { R = await load('roles.json'); } catch (_) {}
+      const a = ((R && R.assistants) || []).find(x => String(x.login).toLowerCase() === u.login.toLowerCase());
+      if (a) { ME.role = 'assistant'; ME.name = a.name || u.login; ME.perm = a; }
+    }
+    ss.set('na-me', JSON.stringify(ME)); ss.set('na-role', ME.role); return ME;
+  }
+  async function workBranch() {
+    if (ME.role !== 'assistant') return BRANCH;
+    let b = ss.get('na-branch'); if (b) return b;
+    b = 'edit/' + ME.login + '-' + Date.now();
+    const ref = await gh(`/repos/${REPO}/git/ref/heads/${BRANCH}`);
+    await gh(`/repos/${REPO}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + b, sha: ref.object.sha }) });
+    ss.set('na-branch', b); return b;
+  }
+  function applyPerm(root) {
+    if (ME.role !== 'assistant') return; const P = ME.perm || {};
+    if (!P.add) root.querySelectorAll('.na-ins,.na-add:not([data-img])').forEach(x => x.remove());
+    if (!P.images) root.querySelectorAll('.na-addimg,[data-img]').forEach(x => x.remove());
+    if (!P.del) root.querySelectorAll('.del').forEach(x => x.remove());
+    if (!P.edit) root.querySelectorAll('textarea,input:not([type=file]),select').forEach(x => { if (P.images && x.closest('.na-imgbox')) return; x.readOnly = true; if (x.tagName === 'SELECT') x.disabled = true; });
+  }
+  async function submitRequest() {
+    const files = [...changed].filter(f => data[f] && f !== 'roles.json'); if (!files.length) return toast('لا توجد تعديلات لإرسالها');
+    const st = panel.querySelector('[data-state]'); st.textContent = 'جارٍ إرسال الطلب…';
+    try {
+      const br = await workBranch();
+      for (const f of files) {
+        let s; try { s = (await gh(`/repos/${REPO}/contents/${f}?ref=${encodeURIComponent(br)}`)).sha; } catch (_) {}
+        await gh(`/repos/${REPO}/contents/${f}`, { method: 'PUT', body: JSON.stringify({ message: 'طلب تعديل: ' + f, content: b64(JSON.stringify(data[f], (k, v) => k === '_pv' ? undefined : v, 1)), sha: s, branch: br }) });
+        ss.del('draft:' + f);
+      }
+      const open = await gh(`/repos/${REPO}/pulls?state=open&head=${encodeURIComponent(REPO.split('/')[0] + ':' + br)}`);
+      if (!open.length) await gh(`/repos/${REPO}/pulls`, { method: 'POST', body: JSON.stringify({ title: 'طلب تعديل من ' + (ME.name || ME.login), head: br, base: BRANCH, body: 'أُرسل من لوحة المساعد.\nالملفات: ' + files.join('، ') }) });
+      changed.clear(); st.textContent = 'أُرسل للموافقة ✓'; toast('أُرسل طلب التعديل للمدير. يظهر في الموقع بعد موافقته.', 7000);
+    } catch (e) { st.textContent = 'لم يُرسل'; toast('تعذر الإرسال: ' + e.message, 8000); }
+  }
+  const fmtD = d => new Date(d).toLocaleString('ar-BH-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' });
+  const later = (fn) => { const w = document.createElement('div'); w.innerHTML = '<p style="color:#6e6e73">جارٍ التحميل…</p>'; Promise.resolve().then(() => fn(w)).catch(e => { w.innerHTML = `<div class="na-help" style="background:#fdecea">تعذر التحميل: ${esc(e.message)}${e.status === 403 || e.status === 404 ? '<br>قد يحتاج مفتاحك صلاحيات إضافية (انظر «مفتاح GitHub»).' : ''}</div>`; }); return w; };
+  function filesOf(sections) { const s = new Set(); NAV.forEach(n => { if (n.file && (sections || []).includes(n.group)) s.add(n.file); }); return s; }
+  function requestsView() {
+    return later(async w => {
+      const prs = (await gh(`/repos/${REPO}/pulls?state=open&per_page=50`)).filter(p => p.head && /^edit\//.test(p.head.ref));
+      w.innerHTML = `<div class="na-help">طلبات المساعدين تنتظر موافقتك. لا يظهر شيء منها في الموقع قبل أن تضغط «موافقة ونشر». الملفات المعلَّمة بالأحمر خارج صلاحيات المساعد.</div>` + (prs.length ? '' : '<p style="color:#6e6e73">لا توجد طلبات حالياً.</p>');
+      const R = data['roles.json'] || {};
+      for (const p of prs) {
+        const c = card(p.title, `${p.user.login} · ${fmtD(p.created_at)}`); w.appendChild(c);
+        const fs = await gh(`/repos/${REPO}/pulls/${p.number}/files?per_page=100`);
+        const a = (R.assistants || []).find(x => String(x.login).toLowerCase() === p.user.login.toLowerCase());
+        const ok = a ? filesOf(a.sections) : new Set();
+        const bad = f => !a || (/^img\/up\//.test(f) ? !a.images : (a.imagesOnly ? f !== 'content.json' : !ok.has(f)));
+        const ul = document.createElement('ul'); ul.style.cssText = 'margin:6px 0 12px;padding-inline-start:18px';
+        ul.innerHTML = fs.map(f => `<li style="${bad(f.filename) ? 'color:#c0392b;font-weight:700' : ''}">${esc(f.filename)} <small style="color:#6e6e73">(${f.status === 'added' ? 'جديد' : f.status === 'removed' ? 'محذوف' : '+' + f.additions + ' / −' + f.deletions})</small>${bad(f.filename) ? ' — خارج صلاحياته' : ''}</li>`).join('');
+        if (!a) ul.insertAdjacentHTML('beforebegin', '<p style="color:#c0392b;font-weight:700">هذا الحساب غير موجود في قائمة المساعدين.</p>');
+        const row = document.createElement('div'); row.className = 'na-row';
+        const view = document.createElement('a'); view.className = 'na-btn ghost'; view.href = p.html_url + '/files'; view.target = '_blank'; view.rel = 'noopener'; view.textContent = 'عرض التغييرات على GitHub'; view.style.textDecoration = 'none';
+        const yes = document.createElement('button'); yes.className = 'na-btn'; yes.textContent = 'موافقة ونشر';
+        const no = document.createElement('button'); no.className = 'na-btn ghost'; no.style.color = '#c0392b'; no.textContent = 'رفض';
+        yes.onclick = async () => { if (!confirm('نشر هذا الطلب في الموقع؟')) return; yes.disabled = true; try { await gh(`/repos/${REPO}/pulls/${p.number}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', commit_title: p.title + ' (موافقة المدير)' }) }); await gh(`/repos/${REPO}/git/refs/heads/${encodeURIComponent(p.head.ref)}`, { method: 'DELETE' }).catch(() => {}); FILES.forEach(([f]) => delete cache[f]); toast('نُشر الطلب. يظهر للزوار خلال دقيقة.', 6000); rerender(); } catch (e) { yes.disabled = false; toast(e.status === 405 ? 'تعذر الدمج: الطلب يتعارض مع تعديلات أحدث. اطلب من المساعد إعادة الإرسال.' : 'تعذر النشر: ' + e.message, 9000); } };
+        no.onclick = async () => { const why = prompt('سبب الرفض (اختياري، يصل للمساعد):', ''); if (why === null) return; try { if (why.trim()) await gh(`/repos/${REPO}/issues/${p.number}/comments`, { method: 'POST', body: JSON.stringify({ body: 'رفض المدير: ' + why.trim() }) }); await gh(`/repos/${REPO}/pulls/${p.number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) }); await gh(`/repos/${REPO}/git/refs/heads/${encodeURIComponent(p.head.ref)}`, { method: 'DELETE' }).catch(() => {}); toast('رُفض الطلب'); rerender(); } catch (e) { toast('تعذر الرفض: ' + e.message, 7000); } };
+        row.append(yes, no, view); c.append(ul, row);
+      }
+    });
+  }
+  function assistantsView() {
+    const R = data['roles.json'] || (data['roles.json'] = { assistants: [] }); R.assistants = R.assistants || [];
+    const w = document.createElement('div');
+    w.innerHTML = `<div class="na-help">أضف مساعداً باسم حسابه في GitHub، وحدد الأقسام والعمليات المسموحة له، ثم اضغط «حفظ ونشر». بعدها اضغط «إرسال دعوة» ليقبلها من بريده. كل تعديلات المساعد تصلك في «طلبات التعديل» للموافقة قبل النشر.<br><small>تنبيه: قائمة المساعدين محفوظة في ملف عام في المستودع (أسماء الحسابات وصلاحياتها فقط، بلا كلمات مرور).</small></div>`;
+    const secs = SECTIONS_ALL();
+    let status = {};
+    (async () => { try { const [col, inv] = await Promise.all([gh(`/repos/${REPO}/collaborators?per_page=100`), gh(`/repos/${REPO}/invitations?per_page=100`)]); col.forEach(c => status[c.login.toLowerCase()] = 'متعاون ✓'); inv.forEach(i => { if (i.invitee) status[i.invitee.login.toLowerCase()] = 'دعوة لم تُقبل بعد'; }); w.querySelectorAll('[data-st]').forEach(s => s.textContent = status[s.dataset.st] || 'لم يُدعَ بعد'); } catch (_) { w.querySelectorAll('[data-st]').forEach(s => s.textContent = 'تعذر معرفة الحالة'); } })();
+    R.assistants.forEach((a, i) => {
+      a.sections = a.sections || [];
+      const c = card(a.name || a.login || 'مساعد جديد'); w.appendChild(c);
+      c.appendChild(field('اسم الحساب في GitHub', () => a.login || '', v => a.login = v.trim().replace(/^@/, ''), { input: true }));
+      c.appendChild(field('الاسم الظاهر', () => a.name || '', v => a.name = v, { input: true }));
+      const stt = document.createElement('p'); stt.style.cssText = 'margin:4px 0;font-size:14px'; stt.innerHTML = `الحالة: <b data-st="${esc(String(a.login || '').toLowerCase())}">…</b>`; c.appendChild(stt);
+      const chk = (lab, get, set) => { const l = document.createElement('label'); l.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-size:15px'; const x = document.createElement('input'); x.type = 'checkbox'; x.checked = !!get(); x.onchange = () => { set(x.checked); dirty(); }; l.append(x, lab); return l; };
+      const h1 = document.createElement('h4'); h1.textContent = 'العمليات المسموحة'; c.appendChild(h1);
+      c.append(chk('إضافة', () => a.add, v => a.add = v), chk('تعديل', () => a.edit, v => a.edit = v), chk('حذف', () => a.del, v => a.del = v), chk('رفع الصور', () => a.images, v => a.images = v), chk('رفع الصور فقط (بدون أي تعديل على النصوص)', () => a.imagesOnly, v => { a.imagesOnly = v; if (v) a.images = true; }));
+      const h2 = document.createElement('h4'); h2.textContent = 'الأقسام المسموحة'; c.appendChild(h2);
+      secs.forEach(s => c.appendChild(chk(s, () => a.sections.includes(s), v => { a.sections = v ? [...new Set([...a.sections, s])] : a.sections.filter(x => x !== s); })));
+      const row = document.createElement('div'); row.className = 'na-row'; row.style.marginTop = '12px';
+      const inv = document.createElement('button'); inv.type = 'button'; inv.className = 'na-btn'; inv.textContent = 'إرسال دعوة';
+      inv.onclick = async () => { if (!a.login) return toast('اكتب اسم الحساب أولاً'); try { await gh(`/repos/${REPO}/collaborators/${encodeURIComponent(a.login)}`, { method: 'PUT', body: JSON.stringify({ permission: 'push' }) }); toast('أُرسلت الدعوة إلى ' + a.login + '. يقبلها من بريده أو من github.com/notifications', 7000); } catch (e) { toast('تعذر إرسال الدعوة: ' + e.message + ' — يمكنك إضافته يدوياً: GitHub ← المستودع ← Settings ← Collaborators', 10000); } };
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'na-btn ghost del'; del.style.color = '#c0392b'; del.textContent = 'حذف المساعد';
+      del.onclick = async () => { if (!confirm('حذف ' + (a.name || a.login) + ' وسحب صلاحيته من المستودع؟')) return; R.assistants.splice(i, 1); dirty(); if (a.login) { await gh(`/repos/${REPO}/collaborators/${encodeURIComponent(a.login)}`, { method: 'DELETE' }).catch(e => toast('احذفه يدوياً من Collaborators: ' + e.message, 8000)); } rerender(); toast('اضغط «حفظ ونشر» لتثبيت الحذف'); };
+      row.append(inv, del); c.appendChild(row);
+    });
+    const addb = document.createElement('button'); addb.type = 'button'; addb.className = 'na-add'; addb.textContent = '+ إضافة مساعد';
+    addb.onclick = () => { R.assistants.push({ login: '', name: '', add: true, edit: true, del: false, images: true, imagesOnly: false, sections: [] }); dirty(); rerender(); };
+    w.appendChild(addb); return w;
+  }
+  function myPermView() {
+    const P = ME.perm || {}; const c = card('صلاحياتي', ME.name);
+    c.insertAdjacentHTML('beforeend', `<p>العمليات: ${[P.add && 'إضافة', P.edit && 'تعديل', P.del && 'حذف', P.images && 'رفع الصور'].filter(Boolean).join('، ') || '—'}${P.imagesOnly ? ' (رفع الصور فقط)' : ''}</p><p>الأقسام: ${esc((P.sections || []).join('، ') || '—')}</p><div class="na-help">تعديلاتك لا تُنشر مباشرة؛ اضغط «إرسال للموافقة» وتصل للمدير، وتظهر في الموقع بعد موافقته.</div>`);
+    return c;
+  }
+  function logView() {
+    return later(async w => {
+      const cs = await gh(`/repos/${REPO}/commits?sha=${BRANCH}&per_page=40`);
+      w.innerHTML = '<div class="na-help">آخر التعديلات على الموقع. «تراجع» يعيد ملفات هذا التعديل إلى ما كانت عليه قبله (ويُلغي أي تعديل لاحق على نفس الملفات، وستُنبَّه لذلك).</div>';
+      cs.forEach(cm => {
+        const r = document.createElement('div'); r.className = 'na-card'; r.style.padding = '12px 16px';
+        const who = (cm.author && cm.author.login) || cm.commit.author.name;
+        r.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:15px">${esc(cm.commit.message.split('\n')[0])}</b><div style="color:#6e6e73;font-size:13px">${esc(who)} · ${fmtD(cm.commit.author.date)} · <a href="${esc(cm.html_url)}" target="_blank" rel="noopener">التفاصيل</a></div></div></div>`;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'na-btn ghost'; b.style.color = '#c0392b'; b.textContent = 'تراجع';
+        b.onclick = () => revertCommit(cm.sha, b); r.firstChild.appendChild(b); w.appendChild(r);
+      });
+    });
+  }
+  async function revertCommit(shaC, btn) {
+    try {
+      const c = await gh(`/repos/${REPO}/commits/${shaC}`); const parent = c.parents[0] && c.parents[0].sha; if (!parent) return toast('لا يمكن التراجع عن أول تعديل');
+      const files = c.files || []; const later = [];
+      for (const f of files) { const h = await gh(`/repos/${REPO}/commits?sha=${BRANCH}&path=${encodeURIComponent(f.filename)}&per_page=1`); if (h[0] && h[0].sha !== shaC) later.push(f.filename); }
+      if (!confirm(`التراجع عن «${c.commit.message.split('\n')[0]}»؟\nالملفات: ${files.map(f => f.filename).join('، ')}` + (later.length ? `\n\nتنبيه: هذه الملفات عُدّلت بعده، وستُلغى تلك التعديلات أيضاً: ${later.join('، ')}` : ''))) return;
+      btn.disabled = true;
+      for (const f of files) {
+        let curSha; try { curSha = (await gh(`/repos/${REPO}/contents/${f.filename}?ref=${BRANCH}`)).sha; } catch (_) {}
+        if (f.status === 'added') { if (curSha) await gh(`/repos/${REPO}/contents/${f.filename}`, { method: 'DELETE', body: JSON.stringify({ message: 'تراجع: حذف ' + f.filename, sha: curSha, branch: BRANCH }) }); continue; }
+        const old = await gh(`/repos/${REPO}/contents/${f.filename}?ref=${parent}`);
+        await gh(`/repos/${REPO}/contents/${f.filename}`, { method: 'PUT', body: JSON.stringify({ message: 'تراجع عن: ' + c.commit.message.split('\n')[0], content: String(old.content || '').replace(/\n/g, ''), sha: curSha, branch: BRANCH }) });
+      }
+      FILES.forEach(([f]) => delete cache[f]); toast('تم التراجع. يظهر في الموقع خلال دقيقة. أغلق اللوحة وافتحها لتحميل المحتوى الجديد.', 8000); rerender();
+    } catch (e) { btn.disabled = false; toast('تعذر التراجع: ' + e.message, 8000); }
+  }
+  function protectView() {
+    return later(async w => {
+      let rs = []; let can = true; try { rs = await gh(`/repos/${REPO}/rulesets`); } catch (e) { can = false; }
+      const on = rs.some(r => r.enforcement === 'active' && /مساعد|naim-assistants/.test(r.name));
+      w.innerHTML = `<div class="na-card"><h3>حماية الفرع الرئيسي</h3><p class="na-sub">تمنع المساعدين من النشر المباشر، فتمر كل تعديلاتهم عليك كطلبات. أنت (المدير) تبقى قادراً على النشر المباشر.</p><p style="font-size:17px">الحالة: <b style="color:${on ? '#2e7d32' : '#c0392b'}">${on ? 'مفعّلة ✓' : can ? 'غير مفعّلة' : 'غير معروفة'}</b></p><div data-act></div><details class="na-more"><summary>التفعيل يدوياً من GitHub</summary><ol><li>افتح المستودع ← Settings ← Rules ← Rulesets ← New ruleset ← New branch ruleset.</li><li>الاسم: naim-assistants، وEnforcement: Active.</li><li>Bypass list: أضف Repository admin.</li><li>Target branches: Include default branch.</li><li>فعّل Require a pull request before merging (والموافقات المطلوبة 0)، وBlock force pushes، ثم Create.</li></ol></details></div>`;
+      if (!on) { const b = document.createElement('button'); b.className = 'na-btn'; b.textContent = 'فعّل الحماية الآن'; b.onclick = async () => { try { await gh(`/repos/${REPO}/rulesets`, { method: 'POST', body: JSON.stringify({ name: 'naim-assistants', target: 'branch', enforcement: 'active', bypass_actors: [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }], conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } }, rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'pull_request', parameters: { required_approving_review_count: 0, dismiss_stale_reviews_on_push: false, require_code_owner_review: false, require_last_push_approval: false, required_review_thread_resolution: false } }] }) }); toast('فُعّلت الحماية ✓'); rerender(); } catch (e) { toast('تعذر التفعيل تلقائياً (' + e.message + '). فعّلها يدوياً بالخطوات تحت.', 9000); } }; w.querySelector('[data-act]').appendChild(b); }
+    });
+  }
+
+  window.NA = { load, apply, isAdmin: () => !!ss.get('na-ok'), quickUpload, init: () => { bindLogo(); themeBtn(); if (ss.get('na-ok') && FILES.some(([f]) => ss.get('draft:' + f))) { const d = document.createElement('div'); d.className = 'na-msg'; d.style.cssText = 'display:flex;align-items:center;gap:12px'; d.innerHTML = '<span>تعرض الصفحة تعديلاتك غير المنشورة — للمعاينة فقط</span><button type="button" style="border:0;border-radius:999px;padding:6px 14px;background:#CE9C35;color:#fff;font:inherit;font-weight:700;cursor:pointer">اعرض المنشور</button>'; d.querySelector('button').onclick = () => { if (!confirm('سيُلغى عرض التعديلات غير المنشورة في هذا المتصفح وتعود الصفحة للنسخة المنشورة. التعديلات غير المنشورة ستضيع. متابعة؟')) return; FILES.forEach(([f]) => ss.del('draft:' + f)); location.reload(); }; document.body.appendChild(d); setTimeout(() => d.remove(), 12000); } } };
+})();
